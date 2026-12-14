@@ -6,8 +6,8 @@
 package nasConvert
 
 import (
-	"github.com/5GC-DEV/nas-cdac/nasMessage"
 	"github.com/5GC-DEV/openapi-cdac/models"
+	"github.com/omec-project/nas/v2/nasMessage"
 )
 
 func PDUSessionTypeToModels(nasPduSessType uint8) (pduSessType models.PduSessionType) {

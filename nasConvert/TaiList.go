@@ -9,8 +9,8 @@ import (
 	"encoding/hex"
 	"reflect"
 
-	"github.com/5GC-DEV/nas-cdac/logger"
 	"github.com/5GC-DEV/openapi-cdac/models"
+	"github.com/omec-project/nas/v2/logger"
 )
 
 // TS 24.501 9.11.3.9

@@ -1,4 +1,4 @@
-module github.com/5GC-DEV/nas-cdac
+module github.com/omec-project/nas/v2
 
 go 1.24.0
 

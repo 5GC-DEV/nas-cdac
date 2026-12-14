@@ -8,8 +8,8 @@ package nasType_test
 import (
 	"testing"
 
-	"github.com/5GC-DEV/nas-cdac/nasMessage"
-	"github.com/5GC-DEV/nas-cdac/nasType"
+	"github.com/omec-project/nas/v2/nasMessage"
+	"github.com/omec-project/nas/v2/nasType"
 	"github.com/stretchr/testify/assert"
 )
 

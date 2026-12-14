@@ -8,9 +8,9 @@ package nasConvert
 import (
 	"encoding/hex"
 
-	"github.com/5GC-DEV/nas-cdac/logger"
-	"github.com/5GC-DEV/nas-cdac/nasMessage"
 	"github.com/5GC-DEV/openapi-cdac/models"
+	"github.com/omec-project/nas/v2/logger"
+	"github.com/omec-project/nas/v2/nasMessage"
 )
 
 // TS 24.501 9.11.3.49
