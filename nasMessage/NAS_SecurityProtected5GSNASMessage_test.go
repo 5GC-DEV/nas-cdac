@@ -13,7 +13,6 @@ import (
 	"github.com/omec-project/nas/v2/logger"
 	"github.com/omec-project/nas/v2/nasMessage"
 	"github.com/omec-project/nas/v2/nasType"
-	"github.com/stretchr/testify/assert"
 )
 
 type nasMessageSecurityProtected5GSNASMessageData struct {
@@ -42,7 +41,9 @@ var nasMessageSecurityProtected5GSNASMessageTable = []nasMessageSecurityProtecte
 
 func TestNasTypeNewSecurityProtected5GSNASMessage(t *testing.T) {
 	a := nasMessage.NewSecurityProtected5GSNASMessage(0)
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 func TestNasTypeNewSecurityProtected5GSNASMessageMessage(t *testing.T) {
@@ -50,12 +51,16 @@ func TestNasTypeNewSecurityProtected5GSNASMessageMessage(t *testing.T) {
 		t.Logf("Test Cnt:%d", i)
 		a := nasMessage.NewSecurityProtected5GSNASMessage(0)
 		b := nasMessage.NewSecurityProtected5GSNASMessage(0)
-		assert.NotNil(t, a)
-		assert.NotNil(t, b)
+		if a == nil {
+			t.Fatal("Expected value not to be nil")
+		}
+		if b == nil {
+			t.Fatal("Expected value not to be nil")
+		}
 
-		a.ExtendedProtocolDiscriminator.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSecurityHeaderType(table.inSecurityHeader)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSpareHalfOctet(table.inSpareHalfOctet)
+		a.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
+		a.SetSecurityHeaderType(table.inSecurityHeader)
+		a.SetSpareHalfOctet(table.inSpareHalfOctet)
 
 		a.MessageAuthenticationCode = table.inMessageAuthenticationCode
 		a.SequenceNumber = table.inSequenceNumber
@@ -66,13 +71,38 @@ func TestNasTypeNewSecurityProtected5GSNASMessageMessage(t *testing.T) {
 		logger.NasMsgLog.Debugln("Encode: ", a)
 
 		data := make([]byte, buff.Len())
-		buff.Read(data)
+		if _, err := buff.Read(data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln(data)
-		b.DecodeSecurityProtected5GSNASMessage(&data)
+		if err := b.DecodeSecurityProtected5GSNASMessage(&data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln("Decode: ", b)
 
 		if reflect.DeepEqual(a, b) != true {
 			t.Errorf("Not correct")
 		}
+	}
+}
+
+// The octets after the security header are the protected plain NAS message, not
+// optional IEs, so decoding must accept them.
+func TestDecodeSecurityProtected5GSNASMessageWithPayload(t *testing.T) {
+	data := []byte{
+		nasMessage.Epd5GSMobilityManagementMessage, 0x01, // EPD, security header type
+		0x01, 0x02, 0x03, 0x04, // MAC
+		0x05,             // sequence number
+		0x7e, 0x00, 0x43, // plain Registration Complete
+	}
+	msg := nasMessage.NewSecurityProtected5GSNASMessage(0)
+	if err := msg.DecodeSecurityProtected5GSNASMessage(&data); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if msg.SequenceNumber.Octet != 0x05 {
+		t.Errorf("sequence number = %d, want 5", msg.SequenceNumber.Octet)
+	}
+	if msg.MessageAuthenticationCode.Octet != [4]uint8{0x01, 0x02, 0x03, 0x04} {
+		t.Errorf("MAC = %x, want 01020304", msg.MessageAuthenticationCode.Octet)
 	}
 }

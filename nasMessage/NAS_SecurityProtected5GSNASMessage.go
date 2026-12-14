@@ -26,31 +26,42 @@ func NewSecurityProtected5GSNASMessage(iei uint8) (securityProtected5GSNASMessag
 }
 
 func (a *SecurityProtected5GSNASMessage) EncodeSecurityProtected5GSNASMessage(buffer *bytes.Buffer) {
-	binary.Write(buffer, binary.BigEndian, &a.ExtendedProtocolDiscriminator.Octet)
-	binary.Write(buffer, binary.BigEndian, &a.SpareHalfOctetAndSecurityHeaderType.Octet)
-	binary.Write(buffer, binary.BigEndian, &a.MessageAuthenticationCode.Octet)
-	binary.Write(buffer, binary.BigEndian, &a.SequenceNumber.Octet)
-	binary.Write(buffer, binary.BigEndian, &a.Plain5GSNASMessage)
+	if err := binary.Write(buffer, binary.BigEndian, &a.ExtendedProtocolDiscriminator.Octet); err != nil {
+		return
+	}
+	if err := binary.Write(buffer, binary.BigEndian, &a.SpareHalfOctetAndSecurityHeaderType.Octet); err != nil {
+		return
+	}
+	if err := binary.Write(buffer, binary.BigEndian, &a.MessageAuthenticationCode.Octet); err != nil {
+		return
+	}
+	if err := binary.Write(buffer, binary.BigEndian, &a.SequenceNumber.Octet); err != nil {
+		return
+	}
+	if err := binary.Write(buffer, binary.BigEndian, &a.Plain5GSNASMessage); err != nil {
+		return
+	}
 }
 
-func (a *SecurityProtected5GSNASMessage) DecodeSecurityProtected5GSNASMessage(byteArray *[]byte) {
+func (a *SecurityProtected5GSNASMessage) DecodeSecurityProtected5GSNASMessage(byteArray *[]byte) error {
 	buffer := bytes.NewBuffer(*byteArray)
-	binary.Read(buffer, binary.BigEndian, &a.ExtendedProtocolDiscriminator.Octet)
-	binary.Read(buffer, binary.BigEndian, &a.SpareHalfOctetAndSecurityHeaderType.Octet)
-	binary.Read(buffer, binary.BigEndian, &a.MessageAuthenticationCode.Octet)
-	binary.Read(buffer, binary.BigEndian, &a.SequenceNumber.Octet)
-	binary.Read(buffer, binary.BigEndian, &a.Plain5GSNASMessage)
-	for buffer.Len() > 0 {
-		var ieiN uint8
-		var tmpIeiN uint8
-		binary.Read(buffer, binary.BigEndian, &ieiN)
-		if ieiN >= 0x80 {
-			tmpIeiN = (ieiN & 0xf0) >> 4
-		} else {
-			tmpIeiN = ieiN
-		}
-		switch tmpIeiN {
-		default:
-		}
+	if err := binary.Read(buffer, binary.BigEndian, &a.ExtendedProtocolDiscriminator.Octet); err != nil {
+		return err
 	}
+	if err := binary.Read(buffer, binary.BigEndian, &a.SpareHalfOctetAndSecurityHeaderType.Octet); err != nil {
+		return err
+	}
+	if err := binary.Read(buffer, binary.BigEndian, &a.MessageAuthenticationCode.Octet); err != nil {
+		return err
+	}
+	if err := binary.Read(buffer, binary.BigEndian, &a.SequenceNumber.Octet); err != nil {
+		return err
+	}
+	if err := binary.Read(buffer, binary.BigEndian, &a.Plain5GSNASMessage); err != nil {
+		return err
+	}
+	// The octets following the header are the (possibly ciphered) plain 5GS NAS message, not
+	// optional information elements, so they must not be parsed here. Plain5GSNASMessage is an
+	// empty struct, so the payload is not retained by this type.
+	return nil
 }

@@ -6,15 +6,17 @@
 package nasType_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/omec-project/nas/v2/nasType"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestNasTypeNewULNASTRANSPORTMessageIdentity(t *testing.T) {
 	a := nasType.NewULNASTRANSPORTMessageIdentity()
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 type nasTypeULNASTRANSPORTMessageIdentity struct {
@@ -30,7 +32,9 @@ func TestNasTypeULNASTRANSPORTMessageIdentityGetSetMessageType(t *testing.T) {
 	a := nasType.NewULNASTRANSPORTMessageIdentity()
 	for _, table := range nasTypeULNASTRANSPORTMessageIdentityTable {
 		a.SetMessageType(table.in)
-		assert.Equal(t, table.out, a.GetMessageType())
+		if !reflect.DeepEqual(table.out, a.GetMessageType()) {
+			t.Errorf("Not equal: expected %v, got %v", table.out, a.GetMessageType())
+		}
 	}
 }
 
@@ -53,10 +57,11 @@ var ULNASTRANSPORTMessageIdentityTable = []ULNASTRANSPORTMessageIdentityTestData
 
 func TestNasTypeULNASTRANSPORTMessageIdentity(t *testing.T) {
 	for _, table := range ULNASTRANSPORTMessageIdentityTable {
-
 		a := nasType.NewULNASTRANSPORTMessageIdentity()
 
 		a.SetMessageType(table.in.GetMessageType())
-		assert.Equal(t, table.out.GetMessageType(), a.GetMessageType())
+		if !reflect.DeepEqual(table.out.GetMessageType(), a.GetMessageType()) {
+			t.Errorf("Not equal: expected %v, got %v", table.out.GetMessageType(), a.GetMessageType())
+		}
 	}
 }

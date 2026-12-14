@@ -14,7 +14,6 @@ import (
 	"github.com/omec-project/nas/v2/logger"
 	"github.com/omec-project/nas/v2/nasMessage"
 	"github.com/omec-project/nas/v2/nasType"
-	"github.com/stretchr/testify/assert"
 )
 
 type nasMessageStatus5GSMData struct {
@@ -43,7 +42,9 @@ var nasMessageStatus5GSMTable = []nasMessageStatus5GSMData{
 
 func TestNasTypeNewStatus5GSM(t *testing.T) {
 	a := nasMessage.NewStatus5GSM(0)
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 func TestNasTypeNewStatus5GSMMessage(t *testing.T) {
@@ -51,14 +52,18 @@ func TestNasTypeNewStatus5GSMMessage(t *testing.T) {
 		t.Logf("Test Cnt:%d", i)
 		a := nasMessage.NewStatus5GSM(0)
 		b := nasMessage.NewStatus5GSM(0)
-		assert.NotNil(t, a)
-		assert.NotNil(t, b)
+		if a == nil {
+			t.Fatal("Expected value not to be nil")
+		}
+		if b == nil {
+			t.Fatal("Expected value not to be nil")
+		}
 
-		a.ExtendedProtocolDiscriminator.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
+		a.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
 		a.PDUSessionID = table.inPDUSessionID
 		a.PTI = table.inPTI
 
-		a.STATUSMessageIdentity5GSM.SetMessageType(table.inStatus5GSMMessageIdentity)
+		a.SetMessageType(table.inStatus5GSMMessageIdentity)
 
 		a.Cause5GSM = table.inCause5GSM
 
@@ -67,9 +72,13 @@ func TestNasTypeNewStatus5GSMMessage(t *testing.T) {
 		logger.NasMsgLog.Debugln("Encode: ", a)
 
 		data := make([]byte, buff.Len())
-		buff.Read(data)
+		if _, err := buff.Read(data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln(data)
-		b.DecodeStatus5GSM(&data)
+		if err := b.DecodeStatus5GSM(&data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln("Decode: ", b)
 
 		if reflect.DeepEqual(a, b) != true {

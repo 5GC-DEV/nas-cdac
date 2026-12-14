@@ -13,7 +13,6 @@ import (
 	"github.com/omec-project/nas/v2/logger"
 	"github.com/omec-project/nas/v2/nasMessage"
 	"github.com/omec-project/nas/v2/nasType"
-	"github.com/stretchr/testify/assert"
 )
 
 type nasMessageAuthenticationRequestData struct {
@@ -48,7 +47,9 @@ var nasMessageAuthenticationRequestTable = []nasMessageAuthenticationRequestData
 
 func TestNasTypeNewAuthenticationRequest(t *testing.T) {
 	a := nasMessage.NewAuthenticationRequest(0)
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 func TestNasTypeNewAuthenticationRequestMessage(t *testing.T) {
@@ -57,13 +58,17 @@ func TestNasTypeNewAuthenticationRequestMessage(t *testing.T) {
 		t.Logf("Test Cnt:%d", i)
 		a := nasMessage.NewAuthenticationRequest(0)
 		b := nasMessage.NewAuthenticationRequest(0)
-		assert.NotNil(t, a)
-		assert.NotNil(t, b)
+		if a == nil {
+			t.Fatal("Expected value not to be nil")
+		}
+		if b == nil {
+			t.Fatal("Expected value not to be nil")
+		}
 
-		a.ExtendedProtocolDiscriminator.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSecurityHeaderType(table.inSecurityHeader)
+		a.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
+		a.SetSecurityHeaderType(table.inSecurityHeader)
 		a.SpareHalfOctetAndSecurityHeaderType.SetSpareHalfOctet(table.inSpareHalfOctet1)
-		a.AuthenticationRequestMessageIdentity.SetMessageType(table.inAuthenticationRequestMessageIdentity)
+		a.SetMessageType(table.inAuthenticationRequestMessageIdentity)
 
 		a.ABBA = table.inABBA
 
@@ -81,8 +86,12 @@ func TestNasTypeNewAuthenticationRequestMessage(t *testing.T) {
 		logger.NasMsgLog.Debugln("encode:", a)
 
 		data := make([]byte, buff.Len())
-		buff.Read(data)
-		b.DecodeAuthenticationRequest(&data)
+		if _, err := buff.Read(data); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.DecodeAuthenticationRequest(&data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln("decode:", b)
 
 		if reflect.DeepEqual(a, b) != true {

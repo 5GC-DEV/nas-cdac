@@ -13,7 +13,6 @@ import (
 	"github.com/omec-project/nas/v2/logger"
 	"github.com/omec-project/nas/v2/nasMessage"
 	"github.com/omec-project/nas/v2/nasType"
-	"github.com/stretchr/testify/assert"
 )
 
 type nasMessageDeregistrationRequestUETerminatedDeregistrationData struct {
@@ -49,7 +48,9 @@ var nasMessageDeregistrationRequestUETerminatedDeregistrationTable = []nasMessag
 
 func TestNasTypeNewDeregistrationRequestUETerminatedDeregistration(t *testing.T) {
 	a := nasMessage.NewDeregistrationRequestUETerminatedDeregistration(0)
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 func TestNasTypeNewDeregistrationRequestUETerminatedDeregistrationMessage(t *testing.T) {
@@ -57,13 +58,17 @@ func TestNasTypeNewDeregistrationRequestUETerminatedDeregistrationMessage(t *tes
 		logger.NasMsgLog.Infoln("Test Cnt:", i)
 		a := nasMessage.NewDeregistrationRequestUETerminatedDeregistration(0)
 		b := nasMessage.NewDeregistrationRequestUETerminatedDeregistration(0)
-		assert.NotNil(t, a)
-		assert.NotNil(t, b)
+		if a == nil {
+			t.Fatal("Expected value not to be nil")
+		}
+		if b == nil {
+			t.Fatal("Expected value not to be nil")
+		}
 
-		a.ExtendedProtocolDiscriminator.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSecurityHeaderType(table.inSecurityHeaderType)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSpareHalfOctet(table.inSpareHalfOctet1)
-		a.DeregistrationRequestMessageIdentity.SetMessageType(table.inDeregistrationRequestMessageIdentity)
+		a.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
+		a.SetSecurityHeaderType(table.inSecurityHeaderType)
+		a.SetSpareHalfOctet(table.inSpareHalfOctet1)
+		a.SetMessageType(table.inDeregistrationRequestMessageIdentity)
 
 		a.SpareHalfOctetAndDeregistrationType = table.inSpareHalfOctetAndDeregistrationType
 
@@ -78,14 +83,17 @@ func TestNasTypeNewDeregistrationRequestUETerminatedDeregistrationMessage(t *tes
 		logger.NasMsgLog.Debugln("Encode: ", a)
 
 		data := make([]byte, buff.Len())
-		buff.Read(data)
+		if _, err := buff.Read(data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln(data)
-		b.DecodeDeregistrationRequestUETerminatedDeregistration(&data)
+		if err := b.DecodeDeregistrationRequestUETerminatedDeregistration(&data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln("Dncode: ", b)
 
 		if reflect.DeepEqual(a, b) != true {
 			t.Errorf("Not correct")
 		}
-
 	}
 }

@@ -13,7 +13,6 @@ import (
 	"github.com/omec-project/nas/v2"
 	"github.com/omec-project/nas/v2/logger"
 	"github.com/omec-project/nas/v2/nasMessage"
-	"github.com/stretchr/testify/assert"
 )
 
 type nasMessageNotificationData struct {
@@ -38,7 +37,9 @@ var nasMessageNotificationTable = []nasMessageNotificationData{
 
 func TestNasTypeNewNotification(t *testing.T) {
 	a := nasMessage.NewNotification(0)
-	assert.NotNil(t, a)
+	if a == nil {
+		t.Fatal("Expected value not to be nil")
+	}
 }
 
 func TestNasTypeNewNotificationMessage(t *testing.T) {
@@ -46,28 +47,35 @@ func TestNasTypeNewNotificationMessage(t *testing.T) {
 		t.Logf("Test Cnt:%d", i)
 		a := nasMessage.NewNotification(0)
 		b := nasMessage.NewNotification(0)
-		assert.NotNil(t, a)
-		assert.NotNil(t, b)
+		if a == nil {
+			t.Fatal("Expected value not to be nil")
+		}
+		if b == nil {
+			t.Fatal("Expected value not to be nil")
+		}
 
-		a.ExtendedProtocolDiscriminator.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSecurityHeaderType(table.inSecurityHeader)
-		a.SpareHalfOctetAndSecurityHeaderType.SetSpareHalfOctet(table.inSpareHalfOctet1)
-		a.NotificationMessageIdentity.SetMessageType(table.inNotificationMessageIdentity)
-		a.SpareHalfOctetAndAccessType.SetAccessType(table.inAccessType)
+		a.SetExtendedProtocolDiscriminator(table.inExtendedProtocolDiscriminator)
+		a.SetSecurityHeaderType(table.inSecurityHeader)
+		a.SetSpareHalfOctet(table.inSpareHalfOctet1)
+		a.SetMessageType(table.inNotificationMessageIdentity)
+		a.SetAccessType(table.inAccessType)
 
 		buff := new(bytes.Buffer)
 		a.EncodeNotification(buff)
 		logger.NasMsgLog.Debugln("Encode: ", a)
 
 		data := make([]byte, buff.Len())
-		buff.Read(data)
-		b.DecodeNotification(&data)
+		if _, err := buff.Read(data); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.DecodeNotification(&data); err != nil {
+			t.Fatal(err)
+		}
 		logger.NasMsgLog.Debugln(data)
 		logger.NasMsgLog.Debugln("Decode: ", b)
 
 		if reflect.DeepEqual(a, b) != true {
 			t.Errorf("Not correct")
 		}
-
 	}
 }
