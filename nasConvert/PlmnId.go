@@ -8,7 +8,7 @@ package nasConvert
 import (
 	"encoding/hex"
 
-	"github.com/omec-project/nas/v2/logger"
+	"github.com/5GC-DEV/nas-cdac/v2/logger"
 )
 
 func PlmnIDToString(nasBuf []byte) string {
