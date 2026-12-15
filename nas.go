@@ -1,7 +1,6 @@
+// Copyright (C) 2026 Intel Corporation
 // Copyright 2019 free5GC.org
-//
 // SPDX-License-Identifier: Apache-2.0
-//
 
 package nas
 
@@ -10,7 +9,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/5GC-DEV/nas-cdac/nasMessage"
+	"github.com/5GC-DEV/nas-cdac/v2/nasMessage"
 )
 
 // Message TODO：description
@@ -142,6 +141,15 @@ type GmmMessage struct {
 	*nasMessage.SecurityModeReject                               // 8.2.27
 	*nasMessage.SecurityProtected5GSNASMessage                   // 8.2.28
 	*nasMessage.Status5GMM                                       // 8.2.29
+	*nasMessage.ControlPlaneServiceRequest                       // 8.2.30
+	*nasMessage.NetworkSliceSpecificAuthenticationCommand        // 8.2.31
+	*nasMessage.NetworkSliceSpecificAuthenticationComplete       // 8.2.32
+	*nasMessage.NetworkSliceSpecificAuthenticationResult         // 8.2.33
+	*nasMessage.RelayKeyRequest                                  // 8.2.34
+	*nasMessage.RelayKeyAccept                                   // 8.2.35
+	*nasMessage.RelayKeyReject                                   // 8.2.36
+	*nasMessage.RelayAuthenticationRequest                       // 8.2.37
+	*nasMessage.RelayAuthenticationResponse                      // 8.2.38
 }
 
 const (
@@ -173,6 +181,15 @@ const (
 	MsgTypeNotificationResponse                             uint8 = 102
 	MsgTypeULNASTransport                                   uint8 = 103
 	MsgTypeDLNASTransport                                   uint8 = 104
+	MsgTypeControlPlaneServiceRequest                       uint8 = 79
+	MsgTypeNetworkSliceSpecificAuthenticationCommand        uint8 = 80
+	MsgTypeNetworkSliceSpecificAuthenticationComplete       uint8 = 81
+	MsgTypeNetworkSliceSpecificAuthenticationResult         uint8 = 82
+	MsgTypeRelayKeyRequest                                  uint8 = 105
+	MsgTypeRelayKeyAccept                                   uint8 = 106
+	MsgTypeRelayKeyReject                                   uint8 = 107
+	MsgTypeRelayAuthenticationRequest                       uint8 = 108
+	MsgTypeRelayAuthenticationResponse                      uint8 = 109
 )
 
 func MessageName(code uint8) string {
@@ -233,12 +250,41 @@ func MessageName(code uint8) string {
 		return "ULNASTransport"
 	case MsgTypeDLNASTransport:
 		return "DLNASTransport"
+	case MsgTypeControlPlaneServiceRequest:
+		return "ControlPlaneServiceRequest"
+	case MsgTypeNetworkSliceSpecificAuthenticationCommand:
+		return "NetworkSliceSpecificAuthenticationCommand"
+	case MsgTypeNetworkSliceSpecificAuthenticationComplete:
+		return "NetworkSliceSpecificAuthenticationComplete"
+	case MsgTypeNetworkSliceSpecificAuthenticationResult:
+		return "NetworkSliceSpecificAuthenticationResult"
+	case MsgTypeRelayKeyRequest:
+		return "RelayKeyRequest"
+	case MsgTypeRelayKeyAccept:
+		return "RelayKeyAccept"
+	case MsgTypeRelayKeyReject:
+		return "RelayKeyReject"
+	case MsgTypeRelayAuthenticationRequest:
+		return "RelayAuthenticationRequest"
+	case MsgTypeRelayAuthenticationResponse:
+		return "RelayAuthenticationResponse"
+	case MsgTypeServiceLevelAuthenticationCommand:
+		return "ServiceLevelAuthenticationCommand"
+	case MsgTypeServiceLevelAuthenticationComplete:
+		return "ServiceLevelAuthenticationComplete"
+	case MsgTypeRemoteUEReport:
+		return "RemoteUEReport"
+	case MsgTypeRemoteUEReportResponse:
+		return "RemoteUEReportResponse"
 	default:
 		return fmt.Sprintf("Unknown message type: %d", code)
 	}
 }
 
 func (a *Message) PlainNasDecode(byteArray *[]byte) error {
+	if len(*byteArray) == 0 {
+		return fmt.Errorf("empty NAS payload")
+	}
 	epd := GetEPD(*byteArray)
 	switch epd {
 	case nasMessage.Epd5GSMobilityManagementMessage:
@@ -264,162 +310,212 @@ func (a *Message) PlainNasEncode() ([]byte, error) {
 func (a *Message) GmmMessageDecode(byteArray *[]byte) error {
 	buffer := bytes.NewBuffer(*byteArray)
 	a.GmmMessage = NewGmmMessage()
-	binary.Read(buffer, binary.BigEndian, &a.GmmMessage.GmmHeader)
-	switch a.GmmMessage.GmmHeader.GetMessageType() {
+	if err := binary.Read(buffer, binary.BigEndian, &a.GmmHeader); err != nil {
+		return err
+	}
+	var err error
+	switch a.GmmHeader.GetMessageType() {
 	case MsgTypeRegistrationRequest:
-		a.GmmMessage.RegistrationRequest = nasMessage.NewRegistrationRequest(MsgTypeRegistrationRequest)
-		a.GmmMessage.DecodeRegistrationRequest(byteArray)
+		a.RegistrationRequest = nasMessage.NewRegistrationRequest(MsgTypeRegistrationRequest)
+		err = a.DecodeRegistrationRequest(byteArray)
 	case MsgTypeRegistrationAccept:
-		a.GmmMessage.RegistrationAccept = nasMessage.NewRegistrationAccept(MsgTypeRegistrationAccept)
-		a.GmmMessage.DecodeRegistrationAccept(byteArray)
+		a.RegistrationAccept = nasMessage.NewRegistrationAccept(MsgTypeRegistrationAccept)
+		err = a.DecodeRegistrationAccept(byteArray)
 	case MsgTypeRegistrationComplete:
-		a.GmmMessage.RegistrationComplete = nasMessage.NewRegistrationComplete(MsgTypeRegistrationComplete)
-		a.GmmMessage.DecodeRegistrationComplete(byteArray)
+		a.RegistrationComplete = nasMessage.NewRegistrationComplete(MsgTypeRegistrationComplete)
+		err = a.DecodeRegistrationComplete(byteArray)
 	case MsgTypeRegistrationReject:
-		a.GmmMessage.RegistrationReject = nasMessage.NewRegistrationReject(MsgTypeRegistrationReject)
-		a.GmmMessage.DecodeRegistrationReject(byteArray)
+		a.RegistrationReject = nasMessage.NewRegistrationReject(MsgTypeRegistrationReject)
+		err = a.DecodeRegistrationReject(byteArray)
 	case MsgTypeDeregistrationRequestUEOriginatingDeregistration:
-		a.GmmMessage.DeregistrationRequestUEOriginatingDeregistration = nasMessage.NewDeregistrationRequestUEOriginatingDeregistration(MsgTypeDeregistrationRequestUEOriginatingDeregistration)
-		a.GmmMessage.DecodeDeregistrationRequestUEOriginatingDeregistration(byteArray)
+		a.DeregistrationRequestUEOriginatingDeregistration = nasMessage.NewDeregistrationRequestUEOriginatingDeregistration(MsgTypeDeregistrationRequestUEOriginatingDeregistration)
+		err = a.DecodeDeregistrationRequestUEOriginatingDeregistration(byteArray)
 	case MsgTypeDeregistrationAcceptUEOriginatingDeregistration:
-		a.GmmMessage.DeregistrationAcceptUEOriginatingDeregistration = nasMessage.NewDeregistrationAcceptUEOriginatingDeregistration(MsgTypeDeregistrationAcceptUEOriginatingDeregistration)
-		a.GmmMessage.DecodeDeregistrationAcceptUEOriginatingDeregistration(byteArray)
+		a.DeregistrationAcceptUEOriginatingDeregistration = nasMessage.NewDeregistrationAcceptUEOriginatingDeregistration(MsgTypeDeregistrationAcceptUEOriginatingDeregistration)
+		err = a.DecodeDeregistrationAcceptUEOriginatingDeregistration(byteArray)
 	case MsgTypeDeregistrationRequestUETerminatedDeregistration:
-		a.GmmMessage.DeregistrationRequestUETerminatedDeregistration = nasMessage.NewDeregistrationRequestUETerminatedDeregistration(MsgTypeDeregistrationRequestUETerminatedDeregistration)
-		a.GmmMessage.DecodeDeregistrationRequestUETerminatedDeregistration(byteArray)
+		a.DeregistrationRequestUETerminatedDeregistration = nasMessage.NewDeregistrationRequestUETerminatedDeregistration(MsgTypeDeregistrationRequestUETerminatedDeregistration)
+		err = a.DecodeDeregistrationRequestUETerminatedDeregistration(byteArray)
 	case MsgTypeDeregistrationAcceptUETerminatedDeregistration:
-		a.GmmMessage.DeregistrationAcceptUETerminatedDeregistration = nasMessage.NewDeregistrationAcceptUETerminatedDeregistration(MsgTypeDeregistrationAcceptUETerminatedDeregistration)
-		a.GmmMessage.DecodeDeregistrationAcceptUETerminatedDeregistration(byteArray)
+		a.DeregistrationAcceptUETerminatedDeregistration = nasMessage.NewDeregistrationAcceptUETerminatedDeregistration(MsgTypeDeregistrationAcceptUETerminatedDeregistration)
+		err = a.DecodeDeregistrationAcceptUETerminatedDeregistration(byteArray)
 	case MsgTypeServiceRequest:
-		a.GmmMessage.ServiceRequest = nasMessage.NewServiceRequest(MsgTypeServiceRequest)
-		a.GmmMessage.DecodeServiceRequest(byteArray)
+		a.ServiceRequest = nasMessage.NewServiceRequest(MsgTypeServiceRequest)
+		err = a.DecodeServiceRequest(byteArray)
 	case MsgTypeServiceReject:
-		a.GmmMessage.ServiceReject = nasMessage.NewServiceReject(MsgTypeServiceReject)
-		a.GmmMessage.DecodeServiceReject(byteArray)
+		a.ServiceReject = nasMessage.NewServiceReject(MsgTypeServiceReject)
+		err = a.DecodeServiceReject(byteArray)
 	case MsgTypeServiceAccept:
-		a.GmmMessage.ServiceAccept = nasMessage.NewServiceAccept(MsgTypeServiceAccept)
-		a.GmmMessage.DecodeServiceAccept(byteArray)
+		a.ServiceAccept = nasMessage.NewServiceAccept(MsgTypeServiceAccept)
+		err = a.DecodeServiceAccept(byteArray)
 	case MsgTypeConfigurationUpdateCommand:
-		a.GmmMessage.ConfigurationUpdateCommand = nasMessage.NewConfigurationUpdateCommand(MsgTypeConfigurationUpdateCommand)
-		a.GmmMessage.DecodeConfigurationUpdateCommand(byteArray)
+		a.ConfigurationUpdateCommand = nasMessage.NewConfigurationUpdateCommand(MsgTypeConfigurationUpdateCommand)
+		err = a.DecodeConfigurationUpdateCommand(byteArray)
 	case MsgTypeConfigurationUpdateComplete:
-		a.GmmMessage.ConfigurationUpdateComplete = nasMessage.NewConfigurationUpdateComplete(MsgTypeConfigurationUpdateComplete)
-		a.GmmMessage.DecodeConfigurationUpdateComplete(byteArray)
+		a.ConfigurationUpdateComplete = nasMessage.NewConfigurationUpdateComplete(MsgTypeConfigurationUpdateComplete)
+		err = a.DecodeConfigurationUpdateComplete(byteArray)
 	case MsgTypeAuthenticationRequest:
-		a.GmmMessage.AuthenticationRequest = nasMessage.NewAuthenticationRequest(MsgTypeAuthenticationRequest)
-		a.GmmMessage.DecodeAuthenticationRequest(byteArray)
+		a.AuthenticationRequest = nasMessage.NewAuthenticationRequest(MsgTypeAuthenticationRequest)
+		err = a.DecodeAuthenticationRequest(byteArray)
 	case MsgTypeAuthenticationResponse:
-		a.GmmMessage.AuthenticationResponse = nasMessage.NewAuthenticationResponse(MsgTypeAuthenticationResponse)
-		a.GmmMessage.DecodeAuthenticationResponse(byteArray)
+		a.AuthenticationResponse = nasMessage.NewAuthenticationResponse(MsgTypeAuthenticationResponse)
+		err = a.DecodeAuthenticationResponse(byteArray)
 	case MsgTypeAuthenticationReject:
-		a.GmmMessage.AuthenticationReject = nasMessage.NewAuthenticationReject(MsgTypeAuthenticationReject)
-		a.GmmMessage.DecodeAuthenticationReject(byteArray)
+		a.AuthenticationReject = nasMessage.NewAuthenticationReject(MsgTypeAuthenticationReject)
+		err = a.DecodeAuthenticationReject(byteArray)
 	case MsgTypeAuthenticationFailure:
-		a.GmmMessage.AuthenticationFailure = nasMessage.NewAuthenticationFailure(MsgTypeAuthenticationFailure)
-		a.GmmMessage.DecodeAuthenticationFailure(byteArray)
+		a.AuthenticationFailure = nasMessage.NewAuthenticationFailure(MsgTypeAuthenticationFailure)
+		err = a.DecodeAuthenticationFailure(byteArray)
 	case MsgTypeAuthenticationResult:
-		a.GmmMessage.AuthenticationResult = nasMessage.NewAuthenticationResult(MsgTypeAuthenticationResult)
-		a.GmmMessage.DecodeAuthenticationResult(byteArray)
+		a.AuthenticationResult = nasMessage.NewAuthenticationResult(MsgTypeAuthenticationResult)
+		err = a.DecodeAuthenticationResult(byteArray)
 	case MsgTypeIdentityRequest:
-		a.GmmMessage.IdentityRequest = nasMessage.NewIdentityRequest(MsgTypeIdentityRequest)
-		a.GmmMessage.DecodeIdentityRequest(byteArray)
+		a.IdentityRequest = nasMessage.NewIdentityRequest(MsgTypeIdentityRequest)
+		err = a.DecodeIdentityRequest(byteArray)
 	case MsgTypeIdentityResponse:
-		a.GmmMessage.IdentityResponse = nasMessage.NewIdentityResponse(MsgTypeIdentityResponse)
-		a.GmmMessage.DecodeIdentityResponse(byteArray)
+		a.IdentityResponse = nasMessage.NewIdentityResponse(MsgTypeIdentityResponse)
+		err = a.DecodeIdentityResponse(byteArray)
 	case MsgTypeSecurityModeCommand:
-		a.GmmMessage.SecurityModeCommand = nasMessage.NewSecurityModeCommand(MsgTypeSecurityModeCommand)
-		a.GmmMessage.DecodeSecurityModeCommand(byteArray)
+		a.SecurityModeCommand = nasMessage.NewSecurityModeCommand(MsgTypeSecurityModeCommand)
+		err = a.DecodeSecurityModeCommand(byteArray)
 	case MsgTypeSecurityModeComplete:
-		a.GmmMessage.SecurityModeComplete = nasMessage.NewSecurityModeComplete(MsgTypeSecurityModeComplete)
-		a.GmmMessage.DecodeSecurityModeComplete(byteArray)
-		err := a.GmmMessage.DecodeSecurityModeComplete(byteArray)
+		a.SecurityModeComplete = nasMessage.NewSecurityModeComplete(MsgTypeSecurityModeComplete)
+		err = a.DecodeSecurityModeComplete(byteArray)
 		if err != nil {
 			return err
 		}
 	case MsgTypeSecurityModeReject:
-		a.GmmMessage.SecurityModeReject = nasMessage.NewSecurityModeReject(MsgTypeSecurityModeReject)
-		a.GmmMessage.DecodeSecurityModeReject(byteArray)
+		a.SecurityModeReject = nasMessage.NewSecurityModeReject(MsgTypeSecurityModeReject)
+		err = a.DecodeSecurityModeReject(byteArray)
 	case MsgTypeStatus5GMM:
-		a.GmmMessage.Status5GMM = nasMessage.NewStatus5GMM(MsgTypeStatus5GMM)
-		a.GmmMessage.DecodeStatus5GMM(byteArray)
+		a.Status5GMM = nasMessage.NewStatus5GMM(MsgTypeStatus5GMM)
+		err = a.DecodeStatus5GMM(byteArray)
 	case MsgTypeNotification:
-		a.GmmMessage.Notification = nasMessage.NewNotification(MsgTypeNotification)
-		a.GmmMessage.DecodeNotification(byteArray)
+		a.Notification = nasMessage.NewNotification(MsgTypeNotification)
+		err = a.DecodeNotification(byteArray)
 	case MsgTypeNotificationResponse:
-		a.GmmMessage.NotificationResponse = nasMessage.NewNotificationResponse(MsgTypeNotificationResponse)
-		a.GmmMessage.DecodeNotificationResponse(byteArray)
+		a.NotificationResponse = nasMessage.NewNotificationResponse(MsgTypeNotificationResponse)
+		err = a.DecodeNotificationResponse(byteArray)
 	case MsgTypeULNASTransport:
-		a.GmmMessage.ULNASTransport = nasMessage.NewULNASTransport(MsgTypeULNASTransport)
-		a.GmmMessage.DecodeULNASTransport(byteArray)
+		a.ULNASTransport = nasMessage.NewULNASTransport(MsgTypeULNASTransport)
+		err = a.DecodeULNASTransport(byteArray)
 	case MsgTypeDLNASTransport:
-		a.GmmMessage.DLNASTransport = nasMessage.NewDLNASTransport(MsgTypeDLNASTransport)
-		a.GmmMessage.DecodeDLNASTransport(byteArray)
+		a.DLNASTransport = nasMessage.NewDLNASTransport(MsgTypeDLNASTransport)
+		err = a.DecodeDLNASTransport(byteArray)
+	case MsgTypeControlPlaneServiceRequest:
+		a.ControlPlaneServiceRequest = nasMessage.NewControlPlaneServiceRequest(MsgTypeControlPlaneServiceRequest)
+		err = a.DecodeControlPlaneServiceRequest(byteArray)
+	case MsgTypeNetworkSliceSpecificAuthenticationCommand:
+		a.NetworkSliceSpecificAuthenticationCommand = nasMessage.NewNetworkSliceSpecificAuthenticationCommand(MsgTypeNetworkSliceSpecificAuthenticationCommand)
+		err = a.DecodeNetworkSliceSpecificAuthenticationCommand(byteArray)
+	case MsgTypeNetworkSliceSpecificAuthenticationComplete:
+		a.NetworkSliceSpecificAuthenticationComplete = nasMessage.NewNetworkSliceSpecificAuthenticationComplete(MsgTypeNetworkSliceSpecificAuthenticationComplete)
+		err = a.DecodeNetworkSliceSpecificAuthenticationComplete(byteArray)
+	case MsgTypeNetworkSliceSpecificAuthenticationResult:
+		a.NetworkSliceSpecificAuthenticationResult = nasMessage.NewNetworkSliceSpecificAuthenticationResult(MsgTypeNetworkSliceSpecificAuthenticationResult)
+		err = a.DecodeNetworkSliceSpecificAuthenticationResult(byteArray)
+	case MsgTypeRelayKeyRequest:
+		a.RelayKeyRequest = nasMessage.NewRelayKeyRequest(MsgTypeRelayKeyRequest)
+		err = a.DecodeRelayKeyRequest(byteArray)
+	case MsgTypeRelayKeyAccept:
+		a.RelayKeyAccept = nasMessage.NewRelayKeyAccept(MsgTypeRelayKeyAccept)
+		err = a.DecodeRelayKeyAccept(byteArray)
+	case MsgTypeRelayKeyReject:
+		a.RelayKeyReject = nasMessage.NewRelayKeyReject(MsgTypeRelayKeyReject)
+		err = a.DecodeRelayKeyReject(byteArray)
+	case MsgTypeRelayAuthenticationRequest:
+		a.RelayAuthenticationRequest = nasMessage.NewRelayAuthenticationRequest(MsgTypeRelayAuthenticationRequest)
+		err = a.DecodeRelayAuthenticationRequest(byteArray)
+	case MsgTypeRelayAuthenticationResponse:
+		a.RelayAuthenticationResponse = nasMessage.NewRelayAuthenticationResponse(MsgTypeRelayAuthenticationResponse)
+		err = a.DecodeRelayAuthenticationResponse(byteArray)
 	default:
-		return fmt.Errorf("NAS decode fail: MsgType[%d] does not exist in GMM Message", a.GmmMessage.GmmHeader.GetMessageType())
+		return fmt.Errorf("NAS decode fail: MsgType[%d] does not exist in GMM Message", a.GmmHeader.GetMessageType())
+	}
+	if err != nil {
+		return fmt.Errorf("NAS decode fail: %s: %w", MessageName(a.GmmHeader.GetMessageType()), err)
 	}
 	return nil
 }
 
 func (a *Message) GmmMessageEncode(buffer *bytes.Buffer) error {
-	switch a.GmmMessage.GmmHeader.GetMessageType() {
+	switch a.GmmHeader.GetMessageType() {
 	case MsgTypeRegistrationRequest:
-		a.GmmMessage.EncodeRegistrationRequest(buffer)
+		a.EncodeRegistrationRequest(buffer)
 	case MsgTypeRegistrationAccept:
-		a.GmmMessage.EncodeRegistrationAccept(buffer)
+		a.EncodeRegistrationAccept(buffer)
 	case MsgTypeRegistrationComplete:
-		a.GmmMessage.EncodeRegistrationComplete(buffer)
+		a.EncodeRegistrationComplete(buffer)
 	case MsgTypeRegistrationReject:
-		a.GmmMessage.EncodeRegistrationReject(buffer)
+		a.EncodeRegistrationReject(buffer)
 	case MsgTypeDeregistrationRequestUEOriginatingDeregistration:
-		a.GmmMessage.EncodeDeregistrationRequestUEOriginatingDeregistration(buffer)
+		a.EncodeDeregistrationRequestUEOriginatingDeregistration(buffer)
 	case MsgTypeDeregistrationAcceptUEOriginatingDeregistration:
-		a.GmmMessage.EncodeDeregistrationAcceptUEOriginatingDeregistration(buffer)
+		a.EncodeDeregistrationAcceptUEOriginatingDeregistration(buffer)
 	case MsgTypeDeregistrationRequestUETerminatedDeregistration:
-		a.GmmMessage.EncodeDeregistrationRequestUETerminatedDeregistration(buffer)
+		a.EncodeDeregistrationRequestUETerminatedDeregistration(buffer)
 	case MsgTypeDeregistrationAcceptUETerminatedDeregistration:
-		a.GmmMessage.EncodeDeregistrationAcceptUETerminatedDeregistration(buffer)
+		a.EncodeDeregistrationAcceptUETerminatedDeregistration(buffer)
 	case MsgTypeServiceRequest:
-		a.GmmMessage.EncodeServiceRequest(buffer)
+		a.EncodeServiceRequest(buffer)
 	case MsgTypeServiceReject:
-		a.GmmMessage.EncodeServiceReject(buffer)
+		a.EncodeServiceReject(buffer)
 	case MsgTypeServiceAccept:
-		a.GmmMessage.EncodeServiceAccept(buffer)
+		a.EncodeServiceAccept(buffer)
 	case MsgTypeConfigurationUpdateCommand:
-		a.GmmMessage.EncodeConfigurationUpdateCommand(buffer)
+		a.EncodeConfigurationUpdateCommand(buffer)
 	case MsgTypeConfigurationUpdateComplete:
-		a.GmmMessage.EncodeConfigurationUpdateComplete(buffer)
+		a.EncodeConfigurationUpdateComplete(buffer)
 	case MsgTypeAuthenticationRequest:
-		a.GmmMessage.EncodeAuthenticationRequest(buffer)
+		a.EncodeAuthenticationRequest(buffer)
 	case MsgTypeAuthenticationResponse:
-		a.GmmMessage.EncodeAuthenticationResponse(buffer)
+		a.EncodeAuthenticationResponse(buffer)
 	case MsgTypeAuthenticationReject:
-		a.GmmMessage.EncodeAuthenticationReject(buffer)
+		a.EncodeAuthenticationReject(buffer)
 	case MsgTypeAuthenticationFailure:
-		a.GmmMessage.EncodeAuthenticationFailure(buffer)
+		a.EncodeAuthenticationFailure(buffer)
 	case MsgTypeAuthenticationResult:
-		a.GmmMessage.EncodeAuthenticationResult(buffer)
+		a.EncodeAuthenticationResult(buffer)
 	case MsgTypeIdentityRequest:
-		a.GmmMessage.EncodeIdentityRequest(buffer)
+		a.EncodeIdentityRequest(buffer)
 	case MsgTypeIdentityResponse:
-		a.GmmMessage.EncodeIdentityResponse(buffer)
+		a.EncodeIdentityResponse(buffer)
 	case MsgTypeSecurityModeCommand:
-		a.GmmMessage.EncodeSecurityModeCommand(buffer)
+		a.EncodeSecurityModeCommand(buffer)
 	case MsgTypeSecurityModeComplete:
-		a.GmmMessage.EncodeSecurityModeComplete(buffer)
+		a.EncodeSecurityModeComplete(buffer)
 	case MsgTypeSecurityModeReject:
-		a.GmmMessage.EncodeSecurityModeReject(buffer)
+		a.EncodeSecurityModeReject(buffer)
 	case MsgTypeStatus5GMM:
-		a.GmmMessage.EncodeStatus5GMM(buffer)
+		a.EncodeStatus5GMM(buffer)
 	case MsgTypeNotification:
-		a.GmmMessage.EncodeNotification(buffer)
+		a.EncodeNotification(buffer)
 	case MsgTypeNotificationResponse:
-		a.GmmMessage.EncodeNotificationResponse(buffer)
+		a.EncodeNotificationResponse(buffer)
 	case MsgTypeULNASTransport:
-		a.GmmMessage.EncodeULNASTransport(buffer)
+		a.EncodeULNASTransport(buffer)
 	case MsgTypeDLNASTransport:
-		a.GmmMessage.EncodeDLNASTransport(buffer)
+		a.EncodeDLNASTransport(buffer)
+	case MsgTypeControlPlaneServiceRequest:
+		a.EncodeControlPlaneServiceRequest(buffer)
+	case MsgTypeNetworkSliceSpecificAuthenticationCommand:
+		a.EncodeNetworkSliceSpecificAuthenticationCommand(buffer)
+	case MsgTypeNetworkSliceSpecificAuthenticationComplete:
+		a.EncodeNetworkSliceSpecificAuthenticationComplete(buffer)
+	case MsgTypeNetworkSliceSpecificAuthenticationResult:
+		a.EncodeNetworkSliceSpecificAuthenticationResult(buffer)
+	case MsgTypeRelayKeyRequest:
+		a.EncodeRelayKeyRequest(buffer)
+	case MsgTypeRelayKeyAccept:
+		a.EncodeRelayKeyAccept(buffer)
+	case MsgTypeRelayKeyReject:
+		a.EncodeRelayKeyReject(buffer)
+	case MsgTypeRelayAuthenticationRequest:
+		a.EncodeRelayAuthenticationRequest(buffer)
+	case MsgTypeRelayAuthenticationResponse:
+		a.EncodeRelayAuthenticationResponse(buffer)
 	default:
-		return fmt.Errorf("NAS encode fail: MsgType[%d] does not exist in GMM Message", a.GmmMessage.GmmHeader.GetMessageType())
+		return fmt.Errorf("NAS encode fail: MsgType[%d] does not exist in GMM Message", a.GmmHeader.GetMessageType())
 	}
 	return nil
 }
@@ -442,6 +538,10 @@ type GsmMessage struct {
 	*nasMessage.PDUSessionReleaseCommand            // 8.3.14
 	*nasMessage.PDUSessionReleaseComplete           // 8.3.15
 	*nasMessage.Status5GSM                          // 8.3.16
+	*nasMessage.ServiceLevelAuthenticationCommand   // 8.3.17
+	*nasMessage.ServiceLevelAuthenticationComplete  // 8.3.18
+	*nasMessage.RemoteUEReport                      // 8.3.19
+	*nasMessage.RemoteUEReportResponse              // 8.3.20
 }
 
 const (
@@ -461,103 +561,133 @@ const (
 	MsgTypePDUSessionReleaseCommand            uint8 = 211
 	MsgTypePDUSessionReleaseComplete           uint8 = 212
 	MsgTypeStatus5GSM                          uint8 = 214
+	MsgTypeServiceLevelAuthenticationCommand   uint8 = 216
+	MsgTypeServiceLevelAuthenticationComplete  uint8 = 217
+	MsgTypeRemoteUEReport                      uint8 = 218
+	MsgTypeRemoteUEReportResponse              uint8 = 219
 )
 
 func (a *Message) GsmMessageDecode(byteArray *[]byte) error {
 	buffer := bytes.NewBuffer(*byteArray)
 	a.GsmMessage = NewGsmMessage()
-	binary.Read(buffer, binary.BigEndian, &a.GsmMessage.GsmHeader)
-	switch a.GsmMessage.GsmHeader.GetMessageType() {
+	if err := binary.Read(buffer, binary.BigEndian, &a.GsmHeader); err != nil {
+		return err
+	}
+	var err error
+	switch a.GsmHeader.GetMessageType() {
 	case MsgTypePDUSessionEstablishmentRequest:
-		a.GsmMessage.PDUSessionEstablishmentRequest = nasMessage.NewPDUSessionEstablishmentRequest(MsgTypePDUSessionEstablishmentRequest)
-		a.GsmMessage.DecodePDUSessionEstablishmentRequest(byteArray)
+		a.PDUSessionEstablishmentRequest = nasMessage.NewPDUSessionEstablishmentRequest(MsgTypePDUSessionEstablishmentRequest)
+		err = a.DecodePDUSessionEstablishmentRequest(byteArray)
 	case MsgTypePDUSessionEstablishmentAccept:
-		a.GsmMessage.PDUSessionEstablishmentAccept = nasMessage.NewPDUSessionEstablishmentAccept(MsgTypePDUSessionEstablishmentAccept)
-		a.GsmMessage.DecodePDUSessionEstablishmentAccept(byteArray)
+		a.PDUSessionEstablishmentAccept = nasMessage.NewPDUSessionEstablishmentAccept(MsgTypePDUSessionEstablishmentAccept)
+		err = a.DecodePDUSessionEstablishmentAccept(byteArray)
 	case MsgTypePDUSessionEstablishmentReject:
-		a.GsmMessage.PDUSessionEstablishmentReject = nasMessage.NewPDUSessionEstablishmentReject(MsgTypePDUSessionEstablishmentReject)
-		a.GsmMessage.DecodePDUSessionEstablishmentReject(byteArray)
+		a.PDUSessionEstablishmentReject = nasMessage.NewPDUSessionEstablishmentReject(MsgTypePDUSessionEstablishmentReject)
+		err = a.DecodePDUSessionEstablishmentReject(byteArray)
 	case MsgTypePDUSessionAuthenticationCommand:
-		a.GsmMessage.PDUSessionAuthenticationCommand = nasMessage.NewPDUSessionAuthenticationCommand(MsgTypePDUSessionAuthenticationCommand)
-		a.GsmMessage.DecodePDUSessionAuthenticationCommand(byteArray)
+		a.PDUSessionAuthenticationCommand = nasMessage.NewPDUSessionAuthenticationCommand(MsgTypePDUSessionAuthenticationCommand)
+		err = a.DecodePDUSessionAuthenticationCommand(byteArray)
 	case MsgTypePDUSessionAuthenticationComplete:
-		a.GsmMessage.PDUSessionAuthenticationComplete = nasMessage.NewPDUSessionAuthenticationComplete(MsgTypePDUSessionAuthenticationComplete)
-		a.GsmMessage.DecodePDUSessionAuthenticationComplete(byteArray)
+		a.PDUSessionAuthenticationComplete = nasMessage.NewPDUSessionAuthenticationComplete(MsgTypePDUSessionAuthenticationComplete)
+		err = a.DecodePDUSessionAuthenticationComplete(byteArray)
 	case MsgTypePDUSessionAuthenticationResult:
-		a.GsmMessage.PDUSessionAuthenticationResult = nasMessage.NewPDUSessionAuthenticationResult(MsgTypePDUSessionAuthenticationResult)
-		a.GsmMessage.DecodePDUSessionAuthenticationResult(byteArray)
+		a.PDUSessionAuthenticationResult = nasMessage.NewPDUSessionAuthenticationResult(MsgTypePDUSessionAuthenticationResult)
+		err = a.DecodePDUSessionAuthenticationResult(byteArray)
 	case MsgTypePDUSessionModificationRequest:
-		a.GsmMessage.PDUSessionModificationRequest = nasMessage.NewPDUSessionModificationRequest(MsgTypePDUSessionModificationRequest)
-		a.GsmMessage.DecodePDUSessionModificationRequest(byteArray)
+		a.PDUSessionModificationRequest = nasMessage.NewPDUSessionModificationRequest(MsgTypePDUSessionModificationRequest)
+		err = a.DecodePDUSessionModificationRequest(byteArray)
 	case MsgTypePDUSessionModificationReject:
-		a.GsmMessage.PDUSessionModificationReject = nasMessage.NewPDUSessionModificationReject(MsgTypePDUSessionModificationReject)
-		a.GsmMessage.DecodePDUSessionModificationReject(byteArray)
+		a.PDUSessionModificationReject = nasMessage.NewPDUSessionModificationReject(MsgTypePDUSessionModificationReject)
+		err = a.DecodePDUSessionModificationReject(byteArray)
 	case MsgTypePDUSessionModificationCommand:
-		a.GsmMessage.PDUSessionModificationCommand = nasMessage.NewPDUSessionModificationCommand(MsgTypePDUSessionModificationCommand)
-		a.GsmMessage.DecodePDUSessionModificationCommand(byteArray)
+		a.PDUSessionModificationCommand = nasMessage.NewPDUSessionModificationCommand(MsgTypePDUSessionModificationCommand)
+		err = a.DecodePDUSessionModificationCommand(byteArray)
 	case MsgTypePDUSessionModificationComplete:
-		a.GsmMessage.PDUSessionModificationComplete = nasMessage.NewPDUSessionModificationComplete(MsgTypePDUSessionModificationComplete)
-		a.GsmMessage.DecodePDUSessionModificationComplete(byteArray)
+		a.PDUSessionModificationComplete = nasMessage.NewPDUSessionModificationComplete(MsgTypePDUSessionModificationComplete)
+		err = a.DecodePDUSessionModificationComplete(byteArray)
 	case MsgTypePDUSessionModificationCommandReject:
-		a.GsmMessage.PDUSessionModificationCommandReject = nasMessage.NewPDUSessionModificationCommandReject(MsgTypePDUSessionModificationCommandReject)
-		a.GsmMessage.DecodePDUSessionModificationCommandReject(byteArray)
+		a.PDUSessionModificationCommandReject = nasMessage.NewPDUSessionModificationCommandReject(MsgTypePDUSessionModificationCommandReject)
+		err = a.DecodePDUSessionModificationCommandReject(byteArray)
 	case MsgTypePDUSessionReleaseRequest:
-		a.GsmMessage.PDUSessionReleaseRequest = nasMessage.NewPDUSessionReleaseRequest(MsgTypePDUSessionReleaseRequest)
-		a.GsmMessage.DecodePDUSessionReleaseRequest(byteArray)
+		a.PDUSessionReleaseRequest = nasMessage.NewPDUSessionReleaseRequest(MsgTypePDUSessionReleaseRequest)
+		err = a.DecodePDUSessionReleaseRequest(byteArray)
 	case MsgTypePDUSessionReleaseReject:
-		a.GsmMessage.PDUSessionReleaseReject = nasMessage.NewPDUSessionReleaseReject(MsgTypePDUSessionReleaseReject)
-		a.GsmMessage.DecodePDUSessionReleaseReject(byteArray)
+		a.PDUSessionReleaseReject = nasMessage.NewPDUSessionReleaseReject(MsgTypePDUSessionReleaseReject)
+		err = a.DecodePDUSessionReleaseReject(byteArray)
 	case MsgTypePDUSessionReleaseCommand:
-		a.GsmMessage.PDUSessionReleaseCommand = nasMessage.NewPDUSessionReleaseCommand(MsgTypePDUSessionReleaseCommand)
-		a.GsmMessage.DecodePDUSessionReleaseCommand(byteArray)
+		a.PDUSessionReleaseCommand = nasMessage.NewPDUSessionReleaseCommand(MsgTypePDUSessionReleaseCommand)
+		err = a.DecodePDUSessionReleaseCommand(byteArray)
 	case MsgTypePDUSessionReleaseComplete:
-		a.GsmMessage.PDUSessionReleaseComplete = nasMessage.NewPDUSessionReleaseComplete(MsgTypePDUSessionReleaseComplete)
-		a.GsmMessage.DecodePDUSessionReleaseComplete(byteArray)
+		a.PDUSessionReleaseComplete = nasMessage.NewPDUSessionReleaseComplete(MsgTypePDUSessionReleaseComplete)
+		err = a.DecodePDUSessionReleaseComplete(byteArray)
 	case MsgTypeStatus5GSM:
-		a.GsmMessage.Status5GSM = nasMessage.NewStatus5GSM(MsgTypeStatus5GSM)
-		a.GsmMessage.DecodeStatus5GSM(byteArray)
+		a.Status5GSM = nasMessage.NewStatus5GSM(MsgTypeStatus5GSM)
+		err = a.DecodeStatus5GSM(byteArray)
+	case MsgTypeServiceLevelAuthenticationCommand:
+		a.ServiceLevelAuthenticationCommand = nasMessage.NewServiceLevelAuthenticationCommand(MsgTypeServiceLevelAuthenticationCommand)
+		err = a.DecodeServiceLevelAuthenticationCommand(byteArray)
+	case MsgTypeServiceLevelAuthenticationComplete:
+		a.ServiceLevelAuthenticationComplete = nasMessage.NewServiceLevelAuthenticationComplete(MsgTypeServiceLevelAuthenticationComplete)
+		err = a.DecodeServiceLevelAuthenticationComplete(byteArray)
+	case MsgTypeRemoteUEReport:
+		a.RemoteUEReport = nasMessage.NewRemoteUEReport(MsgTypeRemoteUEReport)
+		err = a.DecodeRemoteUEReport(byteArray)
+	case MsgTypeRemoteUEReportResponse:
+		a.RemoteUEReportResponse = nasMessage.NewRemoteUEReportResponse(MsgTypeRemoteUEReportResponse)
+		err = a.DecodeRemoteUEReportResponse(byteArray)
 	default:
-		return fmt.Errorf("NAS decode fail: MsgType[%d] does not exist in GSM Message", a.GsmMessage.GsmHeader.GetMessageType())
+		return fmt.Errorf("NAS decode fail: MsgType[%d] does not exist in GSM Message", a.GsmHeader.GetMessageType())
+	}
+	if err != nil {
+		return fmt.Errorf("NAS decode fail: %s: %w", MessageName(a.GsmHeader.GetMessageType()), err)
 	}
 	return nil
 }
 
 func (a *Message) GsmMessageEncode(buffer *bytes.Buffer) error {
-	switch a.GsmMessage.GsmHeader.GetMessageType() {
+	switch a.GsmHeader.GetMessageType() {
 	case MsgTypePDUSessionEstablishmentRequest:
-		a.GsmMessage.EncodePDUSessionEstablishmentRequest(buffer)
+		a.EncodePDUSessionEstablishmentRequest(buffer)
 	case MsgTypePDUSessionEstablishmentAccept:
-		a.GsmMessage.EncodePDUSessionEstablishmentAccept(buffer)
+		a.EncodePDUSessionEstablishmentAccept(buffer)
 	case MsgTypePDUSessionEstablishmentReject:
-		a.GsmMessage.EncodePDUSessionEstablishmentReject(buffer)
+		a.EncodePDUSessionEstablishmentReject(buffer)
 	case MsgTypePDUSessionAuthenticationCommand:
-		a.GsmMessage.EncodePDUSessionAuthenticationCommand(buffer)
+		a.EncodePDUSessionAuthenticationCommand(buffer)
 	case MsgTypePDUSessionAuthenticationComplete:
-		a.GsmMessage.EncodePDUSessionAuthenticationComplete(buffer)
+		a.EncodePDUSessionAuthenticationComplete(buffer)
 	case MsgTypePDUSessionAuthenticationResult:
-		a.GsmMessage.EncodePDUSessionAuthenticationResult(buffer)
+		a.EncodePDUSessionAuthenticationResult(buffer)
 	case MsgTypePDUSessionModificationRequest:
-		a.GsmMessage.EncodePDUSessionModificationRequest(buffer)
+		a.EncodePDUSessionModificationRequest(buffer)
 	case MsgTypePDUSessionModificationReject:
-		a.GsmMessage.EncodePDUSessionModificationReject(buffer)
+		a.EncodePDUSessionModificationReject(buffer)
 	case MsgTypePDUSessionModificationCommand:
-		a.GsmMessage.EncodePDUSessionModificationCommand(buffer)
+		a.EncodePDUSessionModificationCommand(buffer)
 	case MsgTypePDUSessionModificationComplete:
-		a.GsmMessage.EncodePDUSessionModificationComplete(buffer)
+		a.EncodePDUSessionModificationComplete(buffer)
 	case MsgTypePDUSessionModificationCommandReject:
-		a.GsmMessage.EncodePDUSessionModificationCommandReject(buffer)
+		a.EncodePDUSessionModificationCommandReject(buffer)
 	case MsgTypePDUSessionReleaseRequest:
-		a.GsmMessage.EncodePDUSessionReleaseRequest(buffer)
+		a.EncodePDUSessionReleaseRequest(buffer)
 	case MsgTypePDUSessionReleaseReject:
-		a.GsmMessage.EncodePDUSessionReleaseReject(buffer)
+		a.EncodePDUSessionReleaseReject(buffer)
 	case MsgTypePDUSessionReleaseCommand:
-		a.GsmMessage.EncodePDUSessionReleaseCommand(buffer)
+		a.EncodePDUSessionReleaseCommand(buffer)
 	case MsgTypePDUSessionReleaseComplete:
-		a.GsmMessage.EncodePDUSessionReleaseComplete(buffer)
+		a.EncodePDUSessionReleaseComplete(buffer)
 	case MsgTypeStatus5GSM:
-		a.GsmMessage.EncodeStatus5GSM(buffer)
+		a.EncodeStatus5GSM(buffer)
+	case MsgTypeServiceLevelAuthenticationCommand:
+		a.EncodeServiceLevelAuthenticationCommand(buffer)
+	case MsgTypeServiceLevelAuthenticationComplete:
+		a.EncodeServiceLevelAuthenticationComplete(buffer)
+	case MsgTypeRemoteUEReport:
+		a.EncodeRemoteUEReport(buffer)
+	case MsgTypeRemoteUEReportResponse:
+		a.EncodeRemoteUEReportResponse(buffer)
 	default:
-		return fmt.Errorf("NAS encode fail: MsgType[%d] does not exist in GSM Message", a.GsmMessage.GsmHeader.GetMessageType())
+		return fmt.Errorf("NAS encode fail: MsgType[%d] does not exist in GSM Message", a.GsmHeader.GetMessageType())
 	}
 	return nil
 }
